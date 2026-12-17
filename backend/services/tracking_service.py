@@ -3,11 +3,13 @@ from sqlalchemy.orm import Session
 
 from models import InventoryItem, InventoryMovement, Shipment, ShipmentInventoryReceipt, TrackingEvent
 from schemas import ShipmentCreate, ShipmentUpdate
+from services.location_service import resolve_location
 
 
 def create_shipment(db: Session, payload: ShipmentCreate, inventory_item_id: int | None = None, inbound: bool = False) -> Shipment:
     inventory_item_id = inventory_item_id if inventory_item_id is not None else payload.inventory_item_id
     inbound = inbound or payload.is_inbound_replenishment
+    location = resolve_location(payload.current_location or payload.origin)
     shipment = Shipment(
         tracking_id="PENDING",
         product_name=payload.product_name,
@@ -20,12 +22,14 @@ def create_shipment(db: Session, payload: ShipmentCreate, inventory_item_id: int
         inventory_item_id=inventory_item_id,
         is_inbound_replenishment=inbound,
         supplier_name=payload.supplier_name,
+        latitude=location["latitude"] if location else None, longitude=location["longitude"] if location else None,
+        resolved_location=location["display_name"] if location else None, location_source=location["source"] if location else "unresolved",
     )
     try:
         db.add(shipment)
         db.flush()
         shipment.tracking_id = f"SHP-{1000 + shipment.id}"
-        db.add(TrackingEvent(shipment_id=shipment.id, status="pending", location=shipment.current_location, note=payload.note or "Shipment created"))
+        db.add(TrackingEvent(shipment_id=shipment.id, status="pending", location=shipment.current_location, note=payload.note or "Shipment created", latitude=shipment.latitude, longitude=shipment.longitude, resolved_location=shipment.resolved_location, location_source=shipment.location_source))
         db.commit()
         db.refresh(shipment)
         return shipment
@@ -36,13 +40,19 @@ def create_shipment(db: Session, payload: ShipmentCreate, inventory_item_id: int
 
 def update_shipment(db: Session, shipment: Shipment, payload: ShipmentUpdate) -> Shipment:
     try:
+        location = resolve_location(payload.current_location)
         shipment.status = payload.status.value
         shipment.current_location = payload.current_location
+        shipment.latitude = location["latitude"] if location else None
+        shipment.longitude = location["longitude"] if location else None
+        shipment.resolved_location = location["display_name"] if location else None
+        shipment.location_source = location["source"] if location else "unresolved"
         db.add(TrackingEvent(
             shipment_id=shipment.id,
             status=payload.status.value,
             location=payload.current_location,
             note=payload.note,
+            latitude=shipment.latitude, longitude=shipment.longitude, resolved_location=shipment.resolved_location, location_source=shipment.location_source,
         ))
         # Receipt is exactly-once: a unique receipt row prevents repeated delivered updates
         # from changing physical stock more than once.

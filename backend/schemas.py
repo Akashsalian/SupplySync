@@ -96,6 +96,10 @@ class ShipmentRead(UTCModel):
     inventory_item_id: int | None = None
     is_inbound_replenishment: bool = False
     supplier_name: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    resolved_location: str | None = None
+    location_source: str | None = None
 
 
 class TrackingEventRead(UTCModel):
@@ -105,6 +109,10 @@ class TrackingEventRead(UTCModel):
     location: str
     note: str | None
     timestamp: datetime
+    latitude: float | None = None
+    longitude: float | None = None
+    resolved_location: str | None = None
+    location_source: str | None = None
 
 
 class DashboardRead(BaseModel):

@@ -63,3 +63,17 @@ def test_supplier_inbound_shipment_persists_name_and_links_inventory(client):
     assert shipment["inventory_item_id"] == item["id"]
     assert shipment["is_inbound_replenishment"] is True
     assert client.get(f"/api/shipments/{shipment['id']}/history").json()[0]["location"] == "Ramanagara"
+
+
+def test_location_alias_coordinates_are_persisted(client):
+    item = create_item(client)
+    shipment = client.post("/api/shipments", json={
+        "product_name": item["product_name"], "quantity": 5, "origin": "Bangalore", "destination": "Mysuru",
+        "current_location": "Bengaluru", "expected_delivery": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(),
+        "supplier_name": "Akash", "inventory_item_id": item["id"], "is_inbound_replenishment": True,
+    }).json()
+    updated = client.patch(f"/api/shipments/{shipment['id']}/status", json={"status": "in_transit", "current_location": "Mysore", "note": "Alias test"}).json()
+    assert updated["resolved_location"] == "Mysuru"
+    assert updated["latitude"] == 12.2958
+    event = client.get(f"/api/shipments/{shipment['id']}/history").json()[-1]
+    assert event["resolved_location"] == "Mysuru"

@@ -39,3 +39,11 @@ def migrate_shipment_inventory_columns() -> None:
             connection.execute(text("ALTER TABLE shipments ADD COLUMN is_inbound_replenishment BOOLEAN NOT NULL DEFAULT 0"))
         if "supplier_name" not in columns:
             connection.execute(text("ALTER TABLE shipments ADD COLUMN supplier_name VARCHAR(255)"))
+        for table, additions in {
+            "shipments": {"latitude": "REAL", "longitude": "REAL", "resolved_location": "VARCHAR(255)", "location_source": "VARCHAR(32)"},
+            "tracking_events": {"latitude": "REAL", "longitude": "REAL", "resolved_location": "VARCHAR(255)", "location_source": "VARCHAR(32)"},
+        }.items():
+            existing = {column["name"] for column in inspect(engine).get_columns(table)}
+            for name, sql_type in additions.items():
+                if name not in existing:
+                    connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))

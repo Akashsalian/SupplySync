@@ -27,6 +27,10 @@ class Shipment(Base):
     inventory_item_id: Mapped[int | None] = mapped_column(ForeignKey("inventory_items.id"), nullable=True, index=True)
     is_inbound_replenishment: Mapped[bool] = mapped_column(default=False, nullable=False)
     supplier_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    latitude: Mapped[float | None] = mapped_column(nullable=True)
+    longitude: Mapped[float | None] = mapped_column(nullable=True)
+    resolved_location: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    location_source: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     events: Mapped[list["TrackingEvent"]] = relationship(
         back_populates="shipment", cascade="all, delete-orphan", order_by="TrackingEvent.timestamp"
@@ -44,6 +48,10 @@ class TrackingEvent(Base):
     location: Mapped[str] = mapped_column(String(255), nullable=False)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
+    latitude: Mapped[float | None] = mapped_column(nullable=True)
+    longitude: Mapped[float | None] = mapped_column(nullable=True)
+    resolved_location: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    location_source: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     shipment: Mapped[Shipment] = relationship(back_populates="events")
 

@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from database import Base, engine, migrate_shipment_inventory_columns
 from routers.dashboard import router as dashboard_router
 from routers.inventory import router as inventory_router
+from routers.locations import router as locations_router
 from routers.shipments import router as shipments_router
 from services.websocket_manager import manager
 
@@ -52,3 +53,4 @@ async def shipment_socket(websocket: WebSocket):
 app.include_router(shipments_router)
 app.include_router(dashboard_router)
 app.include_router(inventory_router)
+app.include_router(locations_router)

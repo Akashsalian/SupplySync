@@ -27,3 +27,4 @@ export const consumeInventory = (id, data) => request(`/api/inventory/${id}/cons
 export const receiveInventory = (id, data) => request(`/api/inventory/${id}/receive`, { method: 'POST', body: JSON.stringify(data) })
 export const getRecommendations = () => request('/api/inventory/recommendations')
 export const createRestock = (id, data) => request(`/api/inventory/${id}/restock`, { method: 'POST', body: JSON.stringify(data) })
+export const searchLocations = query => request(`/api/locations/search?query=${encodeURIComponent(query)}`)
