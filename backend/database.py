@@ -5,7 +5,7 @@ import os
 # SQLAlchemy supports a fully compatible pure-Python runtime for that case.
 os.environ.setdefault("DISABLE_SQLALCHEMY_CEXT_RUNTIME", "1")
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./supplysync.db")
@@ -25,3 +25,17 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def migrate_shipment_inventory_columns() -> None:
+    """Small additive SQLite migration for databases created during Checkpoint 1."""
+    if not DATABASE_URL.startswith("sqlite"):
+        return
+    columns = {column["name"] for column in inspect(engine).get_columns("shipments")}
+    with engine.begin() as connection:
+        if "inventory_item_id" not in columns:
+            connection.execute(text("ALTER TABLE shipments ADD COLUMN inventory_item_id INTEGER"))
+        if "is_inbound_replenishment" not in columns:
+            connection.execute(text("ALTER TABLE shipments ADD COLUMN is_inbound_replenishment BOOLEAN NOT NULL DEFAULT 0"))
+        if "supplier_name" not in columns:
+            connection.execute(text("ALTER TABLE shipments ADD COLUMN supplier_name VARCHAR(255)"))

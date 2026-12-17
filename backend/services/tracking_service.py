@@ -1,26 +1,31 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from models import Shipment, TrackingEvent
+from models import InventoryItem, InventoryMovement, Shipment, ShipmentInventoryReceipt, TrackingEvent
 from schemas import ShipmentCreate, ShipmentUpdate
 
 
-def create_shipment(db: Session, payload: ShipmentCreate) -> Shipment:
+def create_shipment(db: Session, payload: ShipmentCreate, inventory_item_id: int | None = None, inbound: bool = False) -> Shipment:
+    inventory_item_id = inventory_item_id if inventory_item_id is not None else payload.inventory_item_id
+    inbound = inbound or payload.is_inbound_replenishment
     shipment = Shipment(
         tracking_id="PENDING",
         product_name=payload.product_name,
         quantity=payload.quantity,
         origin=payload.origin,
         destination=payload.destination,
-        current_location=payload.origin,
+        current_location=payload.current_location or payload.origin,
         status="pending",
         expected_delivery=payload.expected_delivery,
+        inventory_item_id=inventory_item_id,
+        is_inbound_replenishment=inbound,
+        supplier_name=payload.supplier_name,
     )
     try:
         db.add(shipment)
         db.flush()
         shipment.tracking_id = f"SHP-{1000 + shipment.id}"
-        db.add(TrackingEvent(shipment_id=shipment.id, status="pending", location=payload.origin, note="Shipment created"))
+        db.add(TrackingEvent(shipment_id=shipment.id, status="pending", location=shipment.current_location, note=payload.note or "Shipment created"))
         db.commit()
         db.refresh(shipment)
         return shipment
@@ -39,6 +44,15 @@ def update_shipment(db: Session, shipment: Shipment, payload: ShipmentUpdate) ->
             location=payload.current_location,
             note=payload.note,
         ))
+        # Receipt is exactly-once: a unique receipt row prevents repeated delivered updates
+        # from changing physical stock more than once.
+        if payload.status.value == "delivered" and shipment.is_inbound_replenishment and shipment.inventory_item_id:
+            if db.query(ShipmentInventoryReceipt).filter_by(shipment_id=shipment.id).first() is None:
+                item = db.get(InventoryItem, shipment.inventory_item_id)
+                if item:
+                    item.current_stock += shipment.quantity
+                    db.add(InventoryMovement(inventory_item_id=item.id, movement_type="shipment_receipt", quantity=shipment.quantity, shipment_id=shipment.id, note=f"Inbound shipment {shipment.tracking_id} received"))
+                    db.add(ShipmentInventoryReceipt(shipment_id=shipment.id, inventory_item_id=item.id))
         db.commit()
         db.refresh(shipment)
         return shipment

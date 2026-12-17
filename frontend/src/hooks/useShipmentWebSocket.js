@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { websocketUrl } from '../services/network'
 
-const WS_URL = import.meta.env.VITE_WS_URL || 'ws://127.0.0.1:8000/ws/shipments'
 export function useShipmentWebSocket(onEvent) {
   const [connection, setConnection] = useState('connecting')
   const callback = useRef(onEvent); callback.current = onEvent
@@ -10,9 +10,9 @@ export function useShipmentWebSocket(onEvent) {
     const connect = () => {
       if (stopped) return
       setConnection(attempt ? 'reconnecting' : 'connecting')
-      try { socket = new WebSocket(WS_URL) } catch { startPolling(); setConnection('polling'); return schedule() }
+      try { socket = new WebSocket(websocketUrl) } catch { startPolling(); setConnection('polling'); return schedule() }
       socket.onopen = () => { attempt = 0; clearInterval(poll); poll = null; setConnection('live'); callback.current?.({ event: 'reconnected' }) }
-      socket.onmessage = event => { try { const data = JSON.parse(event.data); if (['shipment_created', 'shipment_updated'].includes(data.event) && Number.isInteger(data.shipment_id)) callback.current?.(data) } catch { /* ignore malformed data */ } }
+      socket.onmessage = event => { try { const data = JSON.parse(event.data); if ((['shipment_created', 'shipment_updated'].includes(data.event) && Number.isInteger(data.shipment_id)) || (data.event === 'inventory_updated' && Number.isInteger(data.inventory_item_id))) callback.current?.(data) } catch { /* ignore malformed data */ } }
       socket.onerror = () => socket.close()
       socket.onclose = () => { if (!stopped) { startPolling(); setConnection('polling'); schedule() } }
     }

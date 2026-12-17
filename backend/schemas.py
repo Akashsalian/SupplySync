@@ -35,6 +35,11 @@ class ShipmentCreate(BaseModel):
     origin: str = Field(min_length=1, max_length=255)
     destination: str = Field(min_length=1, max_length=255)
     expected_delivery: datetime
+    supplier_name: str | None = Field(default=None, max_length=255)
+    inventory_item_id: int | None = None
+    is_inbound_replenishment: bool = False
+    current_location: str | None = Field(default=None, max_length=255)
+    note: str | None = Field(default=None, max_length=2000)
 
     @field_validator("product_name", "origin", "destination")
     @classmethod
@@ -50,6 +55,16 @@ class ShipmentCreate(BaseModel):
         if value.tzinfo is None:
             raise ValueError("expected_delivery must include a timezone (for example, Z)")
         return as_utc(value)
+
+    @field_validator("supplier_name")
+    @classmethod
+    def supplier_not_blank(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("supplier_name must not be blank")
+        return value
 
 
 class ShipmentUpdate(BaseModel):
@@ -78,6 +93,9 @@ class ShipmentRead(UTCModel):
     expected_delivery: datetime
     created_at: datetime
     updated_at: datetime
+    inventory_item_id: int | None = None
+    is_inbound_replenishment: bool = False
+    supplier_name: str | None = None
 
 
 class TrackingEventRead(UTCModel):
@@ -100,3 +118,49 @@ class DashboardRead(BaseModel):
     delayed: int
     missing: int
     overdue: int
+
+
+class InventoryCreate(BaseModel):
+    sku: str = Field(min_length=1, max_length=64)
+    product_name: str = Field(min_length=1, max_length=255)
+    warehouse_location: str = Field(min_length=1, max_length=255)
+    current_stock: int = Field(ge=0)
+    safety_stock: int = Field(ge=0)
+    lead_time_days: int = Field(ge=1, le=365)
+    manual_daily_demand: float | None = Field(default=None, ge=0)
+
+
+class InventoryRead(UTCModel):
+    id: int
+    sku: str
+    product_name: str
+    warehouse_location: str
+    current_stock: int
+    safety_stock: int
+    lead_time_days: int
+    manual_daily_demand: float | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class MovementCreate(BaseModel):
+    quantity: int = Field(gt=0)
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class MovementRead(UTCModel):
+    id: int
+    inventory_item_id: int
+    movement_type: str
+    quantity: int
+    shipment_id: int | None
+    timestamp: datetime
+    note: str | None
+
+
+class RestockCreate(BaseModel):
+    quantity: int = Field(gt=0)
+    expected_delivery: datetime
+    origin: str = Field(min_length=1, max_length=255)
+    destination: str = Field(min_length=1, max_length=255)
+    confirmed: bool

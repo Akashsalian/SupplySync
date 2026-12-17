@@ -36,6 +36,16 @@ pytest -q
 
 The tests use an isolated SQLite test database and cover the API lifecycle, validation, dashboard/overdue calculation, persistence after an application restart, and WebSocket events.
 
+## Checkpoint 2 inventory
+
+`/api/inventory` provides item, movement, demand, forecast, recommendation and confirmed-restock APIs. Forecasts use the trailing seven observed UTC consumption dates (or an explicitly labelled manual estimate), apply reliable inbound arrivals before daily demand, and never treat unlinked shipments as stock.
+
+Create the optional idempotent demo after the server is stopped:
+
+```powershell
+python seed_inventory.py
+```
+
 ## Judge demo notes
 
 Create a shipment: it begins `pending` at its origin and gets a unique `SHP-` tracking ID. Update it at each manually reported location; the shipment and its permanent timeline entry are committed together. Connected clients receive an event only after that commit, then fetch current details, history, and dashboard totals. This supports reliable traceability (SDG 9), and can help avoid lost shipments and unnecessary replacement orders (SDG 12/13) without claiming measured environmental savings.
