@@ -1,0 +1,4 @@
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
+import { statuses, label } from '../../utils/shipment'
+const colors = ['#d5b66d','#9daf8a','#668c72','#1d503b','#4a7460','#103d2d','#c49a45','#b84b40']
+export default function StatusChart({ dashboard }) { const data = statuses.map((name, i) => ({ name: label(name), value: dashboard?.[name] || 0, color: colors[i] })).filter(x => x.value); return <div className="chart-wrap">{data.length ? <ResponsiveContainer width="100%" height={230}><PieChart><Pie data={data} dataKey="value" nameKey="name" innerRadius={62} outerRadius={92} paddingAngle={2}>{data.map(item => <Cell key={item.name} fill={item.color} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer> : <div className="chart-empty">Awaiting shipment records</div>}<div className="legend">{data.map(item => <span key={item.name}><i style={{ background: item.color }} />{item.name} <b>{item.value}</b></span>)}</div></div> }
