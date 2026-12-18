@@ -13,7 +13,11 @@ _cache = {
     "mangaluru": (12.9141, 74.8560, "Mangaluru"), "mangalore": (12.9141, 74.8560, "Mangaluru"),
     "puttur": (12.7640, 75.2010, "Puttur"), "sullia": (12.5610, 75.3860, "Sullia"),
     "tumakuru": (13.3409, 77.1010, "Tumakuru"), "tumkur": (13.3409, 77.1010, "Tumakuru"),
+    "nelamangala": (13.1007, 77.3936, "Nelamangala"), "dabaspet": (13.2302, 77.2526, "Dabaspet"),
+    "sira": (13.7448, 76.8990, "Sira"), "gubbi": (13.3122, 76.9410, "Gubbi"),
+    "channarayapatna": (12.9060, 76.3910, "Channarayapatna"), "sakleshpur": (12.8931, 75.7250, "Sakleshpur"),
     "hubballi": (15.3647, 75.1240, "Hubballi"), "hubli": (15.3647, 75.1240, "Hubballi"),
+    "bidadi": (12.7966, 77.3860, "Bidadi"),
 }
 
 def _key(value: str) -> str: return " ".join(value.lower().split())

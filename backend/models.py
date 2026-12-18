@@ -31,6 +31,10 @@ class Shipment(Base):
     longitude: Mapped[float | None] = mapped_column(nullable=True)
     resolved_location: Mapped[str | None] = mapped_column(String(255), nullable=True)
     location_source: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    customer_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    delivery_person_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    customer_order_id: Mapped[int | None] = mapped_column(ForeignKey("customer_orders.id"), nullable=True, index=True)
+    is_outgoing_delivery: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     events: Mapped[list["TrackingEvent"]] = relationship(
         back_populates="shipment", cascade="all, delete-orphan", order_by="TrackingEvent.timestamp"
@@ -66,10 +70,29 @@ class InventoryItem(Base):
     safety_stock: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     lead_time_days: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     manual_daily_demand: Mapped[float | None] = mapped_column(nullable=True)
+    price_per_unit: Mapped[float] = mapped_column(nullable=False, default=0)
+    initial_stock: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    average_daily_sales: Mapped[float | None] = mapped_column(nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
     movements: Mapped[list["InventoryMovement"]] = relationship(back_populates="inventory_item", cascade="all, delete-orphan")
     inbound_shipments: Mapped[list[Shipment]] = relationship(back_populates="inventory_item")
+
+
+class CustomerOrder(Base):
+    __tablename__ = "customer_orders"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    customer_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    delivery_person_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    inventory_item_id: Mapped[int] = mapped_column(ForeignKey("inventory_items.id"), nullable=False, index=True)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit_price: Mapped[float] = mapped_column(nullable=False)
+    total_price: Mapped[float] = mapped_column(nullable=False)
+    destination: Mapped[str] = mapped_column(String(255), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="confirmed")
+    client_request_id: Mapped[str | None] = mapped_column(String(128), unique=True, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class InventoryMovement(Base):

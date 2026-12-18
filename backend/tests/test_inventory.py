@@ -34,7 +34,7 @@ def test_shipment_aware_forecast_and_exactly_once_receipt(client):
     delayed = client.get(f"/api/inventory/{item['id']}/forecast?days=7").json()
     assert delayed["reliable_incoming_quantity"] == 0
     assert delayed["recommended_restock_quantity"] == 80
-    assert delayed["urgency"] == "critical"
+    assert delayed["urgency"] == "high"
 
     for _ in range(2):
         assert client.patch(f"/api/shipments/{shipment['id']}/status", json={"status": "delivered", "current_location": "Mysuru"}).status_code == 200
@@ -77,3 +77,24 @@ def test_location_alias_coordinates_are_persisted(client):
     assert updated["latitude"] == 12.2958
     event = client.get(f"/api/shipments/{shipment['id']}/history").json()[-1]
     assert event["resolved_location"] == "Mysuru"
+
+
+def test_customer_order_reserves_stock_forecast_and_cancellation_once(client):
+    item = create_item(client, sku="A4-500", product_name="A4 Printing Paper", current_stock=500,
+                       safety_stock=100, lead_time_days=5, manual_daily_demand=50,
+                       average_daily_sales=50, price_per_unit=10)
+    payload = {"customer_name": "SmartLink Ltd", "delivery_person_name": "Ravi", "inventory_item_id": item["id"],
+               "quantity": 300, "destination": "Mysuru", "expected_delivery": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(),
+               "client_request_id": "a4-unique-order"}
+    assert client.post("/api/orders", json=payload).status_code == 201
+    assert client.post("/api/orders", json=payload).status_code == 201
+    assert client.get(f"/api/inventory/{item['id']}").json()["current_stock"] == 200
+    forecast = client.get(f"/api/inventory/{item['id']}/forecast?days=7").json()
+    assert forecast["stock_coverage_days"] == 4
+    assert forecast["days_of_stock_lost"] == 6
+    assert forecast["urgency"] == "high"
+    assert forecast["recommended_restock_quantity"] == 150
+    order_id = client.get("/api/orders").json()[0]["id"]
+    assert client.post(f"/api/orders/{order_id}/cancel").status_code == 200
+    assert client.post(f"/api/orders/{order_id}/cancel").status_code == 200
+    assert client.get(f"/api/inventory/{item['id']}").json()["current_stock"] == 500

@@ -4,7 +4,7 @@ import { Activity, Boxes, ClipboardPlus, Leaf, LayoutDashboard, Map, Menu, Packa
 import { Connection } from '../common/UI'
 import { useShipments } from '../../context/ShipmentContext'
 
-const nav = [[ '/', 'Overview', LayoutDashboard ], ['/shipments', 'Shipments', PackageSearch], ['/create', 'Create Shipment', ClipboardPlus], ['/tracking', 'Live Tracking', Map], ['/inventory', 'Inventory', Boxes], ['/predictor', 'Inventory Predictor', Sparkles], ['/supplier', 'Supplier Portal', Smartphone], ['/sustainability', 'Sustainable Logistics', Leaf]]
+const nav = [[ '/', 'Overview', LayoutDashboard ], ['/shipments', 'Shipments', PackageSearch], ['/create', 'Add Product', ClipboardPlus], ['/tracking', 'Live Tracking', Map], ['/inventory', 'Inventory', Boxes], ['/predictor', 'Inventory Predictor', Sparkles], ['/supplier', 'Customer Delivery Portal', Smartphone], ['/sustainability', 'Sustainable Logistics', Leaf]]
 export default function AppLayout() {
   const [open, setOpen] = useState(false); const { connection, apiStatus } = useShipments(); const location = useLocation()
   const title = nav.find(([path]) => path === location.pathname)?.[1] || (location.pathname.includes('/shipments/') ? 'Shipment Details' : 'Shipment Control')

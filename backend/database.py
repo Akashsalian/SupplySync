@@ -47,3 +47,11 @@ def migrate_shipment_inventory_columns() -> None:
             for name, sql_type in additions.items():
                 if name not in existing:
                     connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))
+        inventory_columns = {column["name"] for column in inspect(engine).get_columns("inventory_items")}
+        for name, sql_type in {"price_per_unit": "REAL NOT NULL DEFAULT 0", "initial_stock": "INTEGER", "average_daily_sales": "REAL"}.items():
+            if name not in inventory_columns:
+                connection.execute(text(f"ALTER TABLE inventory_items ADD COLUMN {name} {sql_type}"))
+        shipment_columns = {column["name"] for column in inspect(engine).get_columns("shipments")}
+        for name, sql_type in {"customer_name": "VARCHAR(255)", "delivery_person_name": "VARCHAR(255)", "customer_order_id": "INTEGER", "is_outgoing_delivery": "BOOLEAN NOT NULL DEFAULT 0"}.items():
+            if name not in shipment_columns:
+                connection.execute(text(f"ALTER TABLE shipments ADD COLUMN {name} {sql_type}"))

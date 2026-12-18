@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from database import get_db
 from models import InventoryItem, InventoryMovement
-from schemas import InventoryCreate, InventoryRead, MovementCreate, MovementRead, RestockCreate, ShipmentCreate, ShipmentRead
+from schemas import InventoryCreate, InventoryRead, InventoryUpdate, MovementCreate, MovementRead, RestockCreate, ShipmentCreate, ShipmentRead
 from services.inventory_service import demand_by_day, forecast, movement
 from services.tracking_service import create_shipment
 from services.websocket_manager import manager
@@ -37,13 +37,26 @@ def list_inventory(db: Session = Depends(get_db)):
 @router.post("", response_model=InventoryRead, status_code=status.HTTP_201_CREATED)
 async def add_inventory(payload: InventoryCreate, db: Session = Depends(get_db)):
     if db.scalar(select(InventoryItem).where(InventoryItem.sku == payload.sku)): raise HTTPException(409, "SKU already exists")
-    item = InventoryItem(**payload.model_dump()); db.add(item); db.commit(); db.refresh(item)
+    data = payload.model_dump()
+    data["warehouse_location"] = "Bengaluru"
+    data["initial_stock"] = data["current_stock"]
+    item = InventoryItem(**data); db.add(item); db.commit(); db.refresh(item)
     await manager.broadcast({"event": "inventory_updated", "inventory_item_id": item.id})
     return item
 
 
 @router.get("/{item_id}", response_model=InventoryRead)
 def get_inventory(item_id: int, db: Session = Depends(get_db)): return item_or_404(db, item_id)
+
+
+@router.patch("/{item_id}", response_model=InventoryRead)
+async def edit_inventory(item_id: int, payload: InventoryUpdate, db: Session = Depends(get_db)):
+    item = item_or_404(db, item_id)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(item, key, value)
+    db.commit(); db.refresh(item)
+    await manager.broadcast({"event": "inventory_updated", "inventory_item_id": item.id})
+    return item
 
 
 @router.post("/{item_id}/consume", response_model=MovementRead)

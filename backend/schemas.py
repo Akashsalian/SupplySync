@@ -100,6 +100,10 @@ class ShipmentRead(UTCModel):
     longitude: float | None = None
     resolved_location: str | None = None
     location_source: str | None = None
+    customer_name: str | None = None
+    delivery_person_name: str | None = None
+    customer_order_id: int | None = None
+    is_outgoing_delivery: bool = False
 
 
 class TrackingEventRead(UTCModel):
@@ -126,16 +130,35 @@ class DashboardRead(BaseModel):
     delayed: int
     missing: int
     overdue: int
+    total_products: int = 0
+    total_customer_orders: int = 0
+    active_outgoing_deliveries: int = 0
+    completed_deliveries: int = 0
+    delayed_deliveries: int = 0
+    low_stock_products: int = 0
+    high_risk_products: int = 0
+    products_requiring_restock: int = 0
 
 
 class InventoryCreate(BaseModel):
     sku: str = Field(min_length=1, max_length=64)
     product_name: str = Field(min_length=1, max_length=255)
-    warehouse_location: str = Field(min_length=1, max_length=255)
+    warehouse_location: str = Field(default="Bengaluru", min_length=1, max_length=255)
     current_stock: int = Field(ge=0)
     safety_stock: int = Field(ge=0)
     lead_time_days: int = Field(ge=1, le=365)
     manual_daily_demand: float | None = Field(default=None, ge=0)
+    price_per_unit: float = Field(default=0, ge=0)
+    average_daily_sales: float | None = Field(default=None, ge=0)
+
+
+class InventoryUpdate(BaseModel):
+    product_name: str | None = Field(default=None, min_length=1, max_length=255)
+    current_stock: int | None = Field(default=None, ge=0)
+    safety_stock: int | None = Field(default=None, ge=0)
+    lead_time_days: int | None = Field(default=None, ge=1, le=365)
+    price_per_unit: float | None = Field(default=None, ge=0)
+    average_daily_sales: float | None = Field(default=None, ge=0)
 
 
 class InventoryRead(UTCModel):
@@ -149,6 +172,33 @@ class InventoryRead(UTCModel):
     manual_daily_demand: float | None
     created_at: datetime
     updated_at: datetime
+    price_per_unit: float = 0
+    initial_stock: int | None = None
+    average_daily_sales: float | None = None
+
+
+class CustomerOrderCreate(BaseModel):
+    customer_name: str = Field(min_length=1, max_length=255)
+    delivery_person_name: str = Field(min_length=1, max_length=255)
+    inventory_item_id: int
+    quantity: int = Field(gt=0)
+    destination: str
+    expected_delivery: datetime
+    client_request_id: str | None = Field(default=None, max_length=128)
+
+
+class CustomerOrderRead(UTCModel):
+    id: int
+    customer_name: str
+    delivery_person_name: str
+    inventory_item_id: int
+    quantity: int
+    unit_price: float
+    total_price: float
+    destination: str
+    status: str
+    created_at: datetime
+    cancelled_at: datetime | None = None
 
 
 class MovementCreate(BaseModel):

@@ -2,11 +2,11 @@ import { Routes, Route } from 'react-router-dom'
 import AppLayout from './components/layout/AppLayout'
 import Dashboard from './pages/Dashboard'
 import Shipments from './pages/Shipments'
-import CreateShipment from './pages/CreateShipment'
+import AddProduct from './pages/AddProduct'
 import ShipmentDetails from './pages/ShipmentDetails'
 import Sustainability from './pages/Sustainability'
 import LiveTracking from './pages/LiveTracking'
 import Inventory from './pages/Inventory'
 import Predictor from './pages/Predictor'
 import SupplierPortal from './pages/SupplierPortal'
-export default function App(){return <Routes><Route element={<AppLayout/>}><Route path="/" element={<Dashboard/>}/><Route path="/shipments" element={<Shipments/>}/><Route path="/shipments/:id" element={<ShipmentDetails/>}/><Route path="/create" element={<CreateShipment/>}/><Route path="/tracking" element={<LiveTracking/>}/><Route path="/inventory" element={<Inventory/>}/><Route path="/predictor" element={<Predictor/>}/><Route path="/supplier" element={<SupplierPortal/>}/><Route path="/sustainability" element={<Sustainability/>}/></Route></Routes>}
+export default function App(){return <Routes><Route element={<AppLayout/>}><Route path="/" element={<Dashboard/>}/><Route path="/shipments" element={<Shipments/>}/><Route path="/shipments/:id" element={<ShipmentDetails/>}/><Route path="/create" element={<AddProduct/>}/><Route path="/tracking" element={<LiveTracking/>}/><Route path="/inventory" element={<Inventory/>}/><Route path="/predictor" element={<Predictor/>}/><Route path="/supplier" element={<SupplierPortal/>}/><Route path="/sustainability" element={<Sustainability/>}/></Route></Routes>}
